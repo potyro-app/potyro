@@ -172,6 +172,17 @@ describe("the cellar page", () => {
   });
 });
 
+describe("the colour field", () => {
+  it("is written out in the app's text, where the Data page can read it, and matches what a label may answer", async () => {
+    const { COLOURS } = await import("../label.js");
+    const colour = app.entities.bottle!.fields.colour as { options: string[]; labels: Record<string, string> };
+    expect(colour.options).toEqual([...COLOURS]);
+    expect(Object.keys(colour.labels)).toEqual([...COLOURS]);
+    const { readFileSync } = await import("node:fs");
+    expect(readFileSync(new URL("../wine-cellar.app.ts", import.meta.url), "utf8")).toMatch(/colour: \{ type: "enum", options: \["red",/);
+  });
+});
+
 describe("Scan label, on a bottle that is already kept", () => {
   const scan = (app.entities.bottle!.actions!.scan as { run: (b: Resolved, ctx: Ctx) => Promise<void> }).run;
 

@@ -13,11 +13,10 @@
 
 import { defineApp, type Ctx, type Resolved } from "potyro";
 import { byWindow, drinkNow, inCellar, left, origin, remindAt, stars, state, title, windowText } from "./cellar.js";
-import { COLOURS, upgrade } from "./label.js";
+import { upgrade } from "./label.js";
 import { demo } from "./sample.js";
 import { scanBottle, scanLabel, scanMore } from "./scan.js";
 
-const COLOUR_WORDS = { red: "Red", white: "White", rose: "Rosé", orange: "Orange", sparkling: "Sparkling", sweet: "Sweet", fortified: "Fortified" };
 const STATE_WORDS = { last: "Last year of its window", ready: "Ready to drink", past: "Past its window", wait: "Too young", open: "Any time" };
 // Five short choices on one row of a phone: "1 ★" to "5 ★". The tasting shows them as ★★★★☆.
 const RATINGS = ["1", "2", "3", "4", "5"];
@@ -64,7 +63,9 @@ export default defineApp({
         photoBack: { type: "media", accept: "image", label: "Back label" },
         name: { type: "text", required: true, label: "Wine", placeholder: "Morgon" },
         vintage: { type: "number", integer: true, min: 1900, max: 2100, width: "half", label: "Year" },
-        colour: { type: "enum", options: [...COLOURS], labels: COLOUR_WORDS, colors: { red: "red", white: "yellow", rose: "pink", orange: "orange", sparkling: "teal", sweet: "purple", fortified: "grey" }, control: "picker", width: "half", label: "Colour" },
+        // Written out here, not taken from COLOURS: the shell's Data page reads a field from this text
+        // without running the app, and can only edit one it can read whole. A test keeps the two the same.
+        colour: { type: "enum", options: ["red", "white", "rose", "orange", "sparkling", "sweet", "fortified"], labels: { red: "Red", white: "White", rose: "Rosé", orange: "Orange", sparkling: "Sparkling", sweet: "Sweet", fortified: "Fortified" }, colors: { red: "red", white: "yellow", rose: "pink", orange: "orange", sparkling: "teal", sweet: "purple", fortified: "grey" }, control: "picker", width: "half", label: "Colour" },
         producer: { type: "text", suggest: true, label: "Producer" },
         grapes: { type: "tags", label: "Grapes" },
         region: { type: "text", suggest: true, width: "half", label: "Region" },
