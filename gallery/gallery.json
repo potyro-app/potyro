@@ -635,6 +635,36 @@
       "publishedAt": "2026-10-20T17:01:21.701Z"
     },
     {
+      "id": "wine-cellar",
+      "status": "ready",
+      "from": {
+        "package": [
+          "apps/wine-cellar/wine-cellar.app.ts"
+        ]
+      },
+      "category": "food",
+      "icon": "🍷",
+      "name": {
+        "en": "Wine Cellar",
+        "pt-BR": "Adega",
+        "de": "Weinkeller",
+        "es": "Bodega",
+        "pl": "Piwniczka z winem",
+        "it": "Cantina"
+      },
+      "line": {
+        "en": "Photograph a bottle's label and it is filed: what you have, when to open it, how the last one was.",
+        "pt-BR": "Fotografe o rótulo e a garrafa fica guardada: o que você tem, quando abrir e como estava a última.",
+        "de": "Fotografiere das Etikett und die Flasche ist erfasst: was du hast, wann öffnen, wie die letzte war.",
+        "es": "Fotografía la etiqueta y la botella queda guardada: lo que tienes, cuándo abrirla, cómo estaba la última.",
+        "pl": "Zrób zdjęcie etykiety, a butelka trafi do piwniczki: co masz, kiedy otworzyć, jak smakowała ostatnia.",
+        "it": "Fotografa l’etichetta e la bottiglia è registrata: cosa hai, quando aprirla, com’era l’ultima."
+      },
+      "link": "https://potyro.app/s/Cx_DHbtH12GpRwkebsX6iQ#k=_zRjqsYS8neaDB3MHFbM3A",
+      "screenshot": "shots/en/wine-cellar-light-412.webp",
+      "publishedAt": "2026-12-02T16:17:14.618Z"
+    },
+    {
       "id": "recipes",
       "status": "ready",
       "from": {
