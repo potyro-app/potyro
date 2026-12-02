@@ -168,13 +168,48 @@ describe("the cellar page", () => {
   it("has one “Drank one” on a bottle's page, the big one", () => {
     const page = app.pages.find((p) => p.id === "bottle")!.view as { primaryAction: unknown; actions: unknown[] };
     expect(page.primaryAction).toBe("drink");
-    expect(page.actions).toEqual(["another"]);
+    expect(page.actions).toEqual(["scan", "another"]);
+  });
+});
+
+describe("Scan label, on a bottle that is already kept", () => {
+  const scan = (app.entities.bottle!.actions!.scan as { run: (b: Resolved, ctx: Ctx) => Promise<void> }).run;
+
+  it("keeps the back label beside the front, and fills only what is still empty", async () => {
+    const kept = bottle({ name: "Morgon Vieilles Vignes", vintage: 2023, photoFront: { key: "f", mime: "image/jpeg" } });
+    const { ctx, log } = fakeCtx({ sheets: ["back"], rows: [kept] });
+    await scan(kept, ctx);
+    expect(log.patched).toHaveLength(1);
+    const patch = log.patched[0]!.data as Record<string, unknown>;
+    expect(patch.photoBack).toEqual({ key: "m1", mime: "image/jpeg" });
+    expect("photoFront" in patch).toBe(false);
+    expect("name" in patch).toBe(false);
+    expect("vintage" in patch).toBe(false);
+    expect(patch.grapes).toEqual(["Gamay"]);
+    expect(log.toasts[0]).toMatch(/^Back label kept, \d+ fields filled in$/);
+  });
+
+  it("replaces the front photo when the person scans the front again", async () => {
+    const kept = bottle({ photoFront: { key: "old", mime: "image/jpeg" } });
+    const { ctx, log } = fakeCtx({ sheets: ["front"], rows: [kept] });
+    await scan(kept, ctx);
+    expect((log.patched[0]!.data as Record<string, unknown>).photoFront).toEqual({ key: "m1", mime: "image/jpeg" });
+  });
+
+  it("keeps the photo even when nothing could be read, and changes nothing when the person backs out", async () => {
+    const kept = bottle();
+    const unread = fakeCtx({ sheets: ["back"], answer: { readable: false }, rows: [kept] });
+    await scan(kept, unread.ctx);
+    expect(unread.log.patched[0]!.data).toEqual({ photoBack: { key: "m1", mime: "image/jpeg" } });
+    const closed = fakeCtx({ sheets: [], rows: [kept] });
+    await scan(kept, closed.ctx);
+    expect(closed.log.patched).toEqual([]);
   });
 });
 
 describe("Scan label, in the form", () => {
   it("reads the front label and returns the bottle's fields with the photo", async () => {
-    const { ctx, log } = fakeCtx({ sheets: ["camera", "read"] });
+    const { ctx, log } = fakeCtx({ sheets: ["front"] });
     expect(await fill(draft, ctx)).toEqual({ name: "Morgon", producer: "Domaine des Trois Pierres", vintage: 2023, colour: "red", grapes: ["Gamay"], region: "Beaujolais", country: "France", alcohol: 13, bio: true, photoFront: { key: "m1", mime: "image/jpeg" } });
     expect(log.asked).toHaveLength(1);
     expect(log.asked[0]).toMatchObject({ instructions: INSTRUCTIONS, schema: LABEL });
@@ -182,19 +217,20 @@ describe("Scan label, in the form", () => {
     expect(log.created).toEqual([]);
   });
 
-  it("sends the front and the back in ONE reading, and keeps both photos", async () => {
-    const { ctx, log, photo } = fakeCtx({ sheets: ["camera", "back"] });
-    const values = await fill(draft, ctx);
-    expect(values).toMatchObject({ photoFront: { key: "m1" }, photoBack: { key: "m2" } });
-    expect(log.asked).toHaveLength(1);
-    expect(log.asked[0]!.image).toEqual([photo, photo]);
-    expect(log.sheets[1]).toMatchObject({ title: "Is there a back label?" });
+  it("keeps a photo of the back as the back, and reads it the same way", async () => {
+    const { ctx, log, photo } = fakeCtx({ sheets: ["back"] });
+    const values = (await fill(draft, ctx)) as Record<string, unknown>;
+    expect(values.photoBack).toEqual({ key: "m1", mime: "image/jpeg" });
+    expect(values.photoFront).toBeUndefined();
+    expect(values.name).toBe("Morgon");
+    expect(log.asked[0]!.image).toBe(photo);
+    expect(log.sheets[0]).toEqual({ title: "Which side is this photo?", items: [{ id: "front", label: "Front label", detail: "The picture shown for the bottle" }, { id: "back", label: "Back label", detail: "It often has the grapes and the strength" }] });
   });
 
   it("does nothing when the person backs out: of the first question, or of the camera", async () => {
     const closed = fakeCtx({ sheets: [] });
     expect(await fill(draft, closed.ctx)).toBeNull();
-    const cancelled = fakeCtx({ sheets: ["camera"], camera: "closed" });
+    const cancelled = fakeCtx({ sheets: ["front"], camera: "closed" });
     expect(await fill(draft, cancelled.ctx)).toBeNull();
     for (const { log } of [closed, cancelled]) expect([log.asked, log.media, log.toasts]).toEqual([[], [], []]);
   });
@@ -207,18 +243,17 @@ describe("Scan label, in the form", () => {
       [{ answer: { readable: true, grapes: [] } }, /Nothing could be read/],
     ];
     for (const [script, said] of cases) {
-      const { ctx, log } = fakeCtx({ ...script, sheets: ["library", "read"] });
+      const { ctx, log } = fakeCtx({ ...script, sheets: ["front"] });
       expect(await fill(draft, ctx)).toEqual({ photoFront: { key: "m1", mime: "image/jpeg" } });
       expect(log.toasts).toHaveLength(1);
       expect(log.toasts[0]).toMatch(said);
-      expect(log.captured).toEqual([{ source: "library" }]);
     }
   });
 });
 
 describe("Scan a bottle, on the cellar page", () => {
   it("keeps the bottle, one of it, and opens it", async () => {
-    const { ctx, log } = fakeCtx({ sheets: ["camera", "read"] });
+    const { ctx, log } = fakeCtx({ sheets: ["front"] });
     await scanBottle(ctx);
     expect(log.created).toHaveLength(1);
     expect(log.created[0]).toMatchObject({ entity: "bottle", data: { name: "Morgon", vintage: 2023, country: "France", bottles: 1, photoFront: { key: "m1" } } });
@@ -226,16 +261,16 @@ describe("Scan a bottle, on the cellar page", () => {
   });
 
   it("keeps a bottle whose label could not be read, under a name the person will change", async () => {
-    const { ctx, log } = fakeCtx({ sheets: ["camera", "read"], answer: { readable: false } });
+    const { ctx, log } = fakeCtx({ sheets: ["front"], answer: { readable: false } });
     await scanBottle(ctx);
     expect(log.created[0]!.data).toEqual({ name: "Unnamed bottle", bottles: 1, photoFront: { key: "m1", mime: "image/jpeg" } });
   });
 
   it("asks before filing the same wine twice, and adds one to it when that is what it is", async () => {
     const twin = bottle({ id: "old", producer: "DOMAINE DES TROIS PIERRES" });
-    const { ctx, log } = fakeCtx({ sheets: ["camera", "read", "more"], rows: [twin] });
+    const { ctx, log } = fakeCtx({ sheets: ["front", "more"], rows: [twin] });
     await scanBottle(ctx);
-    expect(log.sheets[2]).toEqual({ title: "Morgon 2023 is already in your cellar", items: [{ id: "more", label: "Add one to it", detail: "You have 2 bottles" }, { id: "new", label: "Keep it as a separate bottle" }] });
+    expect(log.sheets[1]).toEqual({ title: "Morgon 2023 is already in your cellar", items: [{ id: "more", label: "Add one to it", detail: "You have 2 bottles" }, { id: "new", label: "Keep it as a separate bottle" }] });
     expect(log.added).toEqual([{ id: "old", field: "bottles", delta: 1 }]);
     expect(log.created).toEqual([]);
     expect(log.toasts).toEqual(["Morgon 2023: 3 bottles now"]);
@@ -244,10 +279,10 @@ describe("Scan a bottle, on the cellar page", () => {
 
   it("files it apart when the person says so, and nothing at all when they close the question", async () => {
     const twin = bottle({ id: "old", producer: "Domaine des Trois Pierres" });
-    const apart = fakeCtx({ sheets: ["camera", "read", "new"], rows: [twin] });
+    const apart = fakeCtx({ sheets: ["front", "new"], rows: [twin] });
     await scanBottle(apart.ctx);
     expect(apart.log.created).toHaveLength(1);
-    const closed = fakeCtx({ sheets: ["camera", "read"], rows: [twin] });
+    const closed = fakeCtx({ sheets: ["front"], rows: [twin] });
     await scanBottle(closed.ctx);
     expect([closed.log.created, closed.log.added, closed.log.navigated]).toEqual([[], [], []]);
   });

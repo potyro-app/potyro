@@ -53,17 +53,16 @@ test("a shared copy scans a label: camera and AI asked first, the bottle filed c
   const main = page.getByRole("main");
   await expect(main.getByText(/^Scan a bottle's label and it is filed here/)).toBeVisible({ timeout: 30_000 });
 
-  // Scan a bottle → Choose a photo. Sealed: the camera is asked for first.
+  // Scan a bottle → which side → the photo. Sealed: the camera is asked for first.
   await page.getByRole("button", { name: /Scan a bottle/ }).click();
-  await page.getByRole("menu", { name: "The front label" }).getByRole("menuitem", { name: /^Choose a photo/ }).click();
+  await page.getByRole("menu", { name: "Which side is this photo?" }).getByRole("menuitem", { name: /^Front label/ }).click();
   const camera = page.locator(".k-dialog", { hasText: "to use the camera?" });
   await expect(camera).toBeVisible();
   const chooser = page.waitForEvent("filechooser");
   await camera.getByRole("button", { name: "Confirm" }).click();
   await (await chooser).setFiles({ name: "label.png", mimeType: "image/png", buffer: PHOTO });
 
-  // One side only this time; then the AI, named, before anything is sent.
-  await page.getByRole("menu", { name: "Is there a back label?" }).getByRole("menuitem", { name: /^No, read this one/ }).click();
+  // Then the AI, named, before anything is sent.
   const consent = page.locator(".k-dialog", { hasText: "wants to send a photo to an AI service" });
   await expect(consent).toBeVisible({ timeout: 20_000 });
   expect(sent).toEqual([]);
@@ -92,6 +91,17 @@ test("a shared copy scans a label: camera and AI asked first, the bottle filed c
 
   // Drank one: a rating and a note, the bottle off the count, the tasting kept.
   await main.locator(".k-list-row", { hasText: "Morgon 2023" }).click();
+
+  // The other side, from the bottle's own page: kept as the back, beside the front.
+  await page.getByRole("button", { name: "Scan label" }).click();
+  await page.getByRole("menu", { name: "Which side is this photo?" }).getByRole("menuitem", { name: /^Back label/ }).click();
+  const back = page.waitForEvent("filechooser");
+  await camera.getByRole("button", { name: "Confirm" }).click();
+  await (await back).setFiles({ name: "back.png", mimeType: "image/png", buffer: PHOTO });
+  await expect(page.getByText(/^Back label kept/)).toBeVisible({ timeout: 20_000 });
+  expect(sent).toHaveLength(2);
+  await expect(page.locator(".k-field", { hasText: "Back label" }).locator("img")).toBeVisible();
+
   await expect(page.locator(".k-field", { hasText: "Drink" }).last()).toHaveText("DrinkAny time");
   await page.getByRole("button", { name: "Drank one" }).click();
   const form = page.getByRole("dialog", { name: "Drank one" });

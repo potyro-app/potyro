@@ -7,12 +7,14 @@ lie, when to open them, and what you thought of the last one.
 ## How it is used
 
 - **Cellar**: the bottles you have, under their colour. Search by wine, producer, grape, region or
-  year; filter by country, grape or organic. **Scan a bottle** takes a photo of the front label and,
-  when there is one, the back, and files the bottle. A wine you already have is asked about before
-  it is filed twice: most of the time it is one more of the same.
-- **A bottle's page**: **Drank one** takes a bottle off the count and asks how it was (one to five
-  stars, a note). **Add a bottle** when another comes in. Editing it shows the same form as adding,
-  with **Scan label** at its head: it fills empty fields and never replaces what you typed without asking.
+  year; filter by country, grape or organic. **Scan a bottle** asks which side the photo is, front or back, takes it and files the
+  bottle. A wine you already have is asked about before it is filed twice: most of the time it is
+  one more of the same.
+- **A bottle's page**: **Scan label** adds a photo of the other side, or a better one of the same:
+  you say front or back, the photo is kept as that side, and what it reads goes only into fields
+  that are still empty. **Drank one** takes a bottle off the count and asks how it was (one to five
+  stars, a note). **Add a bottle** when another comes in. The form has the same **Scan label**: it
+  never replaces what you typed without asking.
 - **Open next**: bottles in or past their drinking window, the soonest to end first. Give a bottle a
   "Drink from" or "Drink until" year and it shows here when its time comes; in January of its last
   year the app reminds you.
@@ -26,7 +28,7 @@ Without AI the photo is still kept and the fields are filled in by hand.
 | File | What it holds |
 |---|---|
 | `wine-cellar.app.ts` | The app: the bottle and the tasting, the pages, the actions, the reminder, the migration. |
-| `scan.ts` | The scan: the photos, the one AI reading, what is said when it fails, the same-wine question. |
+| `scan.ts` | The scan: which side, the photo, the AI reading, what is said when it fails, the same-wine question. |
 | `label.ts` | What a reading means: one spelling per country, grapes as a list, the year out of the name, capitals taken down. Also `upgrade`, the 1.0.0 → 2.0.0 migration. Pure. |
 | `cellar.ts` | The cellar's own sense: how many are left, where a bottle is in its window, when to remind. Pure. |
 | `sample.ts` | The made-up cellar a demo link opens on, with labels drawn as small SVGs. |

@@ -15,7 +15,7 @@ import { defineApp, type Ctx, type Resolved } from "potyro";
 import { byWindow, drinkNow, inCellar, left, origin, remindAt, stars, state, title, windowText } from "./cellar.js";
 import { COLOURS, upgrade } from "./label.js";
 import { demo } from "./sample.js";
-import { scanBottle, scanLabel } from "./scan.js";
+import { scanBottle, scanLabel, scanMore } from "./scan.js";
 
 const COLOUR_WORDS = { red: "Red", white: "White", rose: "Rosé", orange: "Orange", sparkling: "Sparkling", sweet: "Sweet", fortified: "Fortified" };
 const STATE_WORDS = { last: "Last year of its window", ready: "Ready to drink", past: "Past its window", wait: "Too young", open: "Any time" };
@@ -85,13 +85,14 @@ export default defineApp({
         { title: "In the cellar", fields: ["bottles", "place", "drinkFrom", "drinkUntil"] },
         { title: "The wine", fields: ["grapes", "region", "country", "alcohol", "bio"] },
         { title: "Bought", fields: ["price", "shop"], collapsed: true },
-        { title: "Labels and notes", fields: ["photoFront", "photoBack", "notes"], collapsed: true },
+        { title: "Labels", fields: ["photoFront", "photoBack"] },
+        { title: "Notes", fields: ["notes"], collapsed: true },
       ],
       fill: [
         {
           label: "Scan label",
           icon: "camera",
-          description: "Photograph the label and AI fills in the wine. The photos are sent to an AI service.",
+          description: "Photograph the front or the back label and AI fills in the wine. The photo is sent to an AI service.",
           run: (_draft, ctx) => scanLabel(ctx),
         },
       ],
@@ -115,6 +116,12 @@ export default defineApp({
             when: { type: "datetime", precision: "day", label: "When", help: "Leave it empty for today." },
           },
           run: drink,
+        },
+        scan: {
+          label: "Scan label",
+          icon: "camera",
+          description: "Photograph the front or the back label of this bottle. The photo is kept as that side, and AI fills in what is still empty.",
+          run: scanMore,
         },
         another: {
           label: "Add a bottle",
@@ -226,13 +233,14 @@ export default defineApp({
         cover: "banner",
         facts: ["colour", "vintage", "liked"],
         primaryAction: "drink",
-        actions: ["another"],
+        actions: ["scan", "another"],
         sections: [
           { title: "In the cellar", fields: ["bottles", "place", "drink"] },
           { title: "The wine", fields: ["producer", "grapes", "region", "country", "alcohol", "bio"] },
           { title: "Tastings", related: { entity: "tasting", via: "bottle", view: "timeline", date: "when", display: { primary: "stars", secondary: "note" }, onOpen: { page: "tasting", param: { tastingId: "id" } } } },
           { title: "Bought", fields: ["price", "shop"], collapsed: true },
-          { title: "Labels and notes", fields: ["photoBack", "notes"], collapsed: true },
+          { title: "Labels", fields: ["photoFront", "photoBack"] },
+          { title: "Notes", fields: ["notes"] },
         ],
       },
     },

@@ -1,23 +1,24 @@
-// Scan label: one or two photos of a bottle in, the fields a bottle takes out. One function for both
-// places it is asked from, the form's "Scan label" button and the cellar page's "Scan a bottle", so
-// the two can never read a label differently.
+// Scan label: a photo of ONE side of a bottle in, the fields a bottle takes out. The person says
+// which side the photo is, front or back, and it is kept as that side: a bottle has two labels and
+// they are scanned one at a time, the second whenever the person likes, from the bottle's own page.
+// One function for the three places it is asked from (the cellar's "Scan a bottle", the form's and
+// the bottle page's "Scan label"), so they can never read a label differently.
 //
-// The front and the back go to the AI in ONE call: a back label carries what a front leaves out (the
-// grapes, the strength), and one call is half the cost of two. What leaves the device is the photos
-// and the instructions; no record does (docs/23). The photos are kept whatever the reading says: a
-// picture the person took is theirs even when it cannot be read.
+// What leaves the device is the photo and the instructions; no record does (docs/23). The photo is
+// kept whatever the reading says: a picture the person took is theirs even when it cannot be read.
 
 import type { Ctx, MediaRef } from "potyro";
 import { left, sameWine, title } from "./cellar.js";
 import { fromLabel, INSTRUCTIONS, LABEL, type BottleValues, type LabelAnswer } from "./label.js";
 
-type Source = "camera" | "library";
+export type Side = "front" | "back";
+const FIELD = { front: "photoFront", back: "photoBack" } as const;
 
 /** One photo, or null when the person closed the camera or the picker. */
-async function takePhoto(ctx: Ctx, from: Source): Promise<Blob | null> {
+async function takePhoto(ctx: Ctx): Promise<Blob | null> {
   if (ctx.caps.camera) {
     try {
-      return await ctx.caps.camera.capture({ source: from });
+      return await ctx.caps.camera.capture();
     } catch (e) {
       // Closing the camera is an answer, "not now", not a failure to report.
       if (/cancel/i.test(e instanceof Error ? e.message : String(e))) return null;
@@ -32,61 +33,69 @@ async function takePhoto(ctx: Ctx, from: Source): Promise<Blob | null> {
   return bytes ? new Blob([bytes as BlobPart], { type: file.mime }) : null;
 }
 
-export type Scanned = BottleValues & { photoFront: MediaRef; photoBack?: MediaRef };
+export type Scanned = BottleValues & { photoFront?: MediaRef; photoBack?: MediaRef };
 
 /**
- * The whole scan: front photo, the back when there is one, the reading. Null when the person backed
- * out before taking a photo. A reading that fails still returns the photos, and says why.
+ * The whole scan: which side, the photo, the reading. Null when the person backed out before taking
+ * a photo. A reading that fails still returns the photo, and says why.
  */
 export async function scanLabel(ctx: Ctx): Promise<Scanned | null> {
-  const from = await ctx.ui.sheet<Source>({
-    title: "The front label",
+  const side = await ctx.ui.sheet<Side>({
+    title: "Which side is this photo?",
     items: [
-      { id: "camera", label: "Take a photo", detail: "Close, with light on the label", icon: "camera" },
-      { id: "library", label: "Choose a photo", icon: "images" },
+      { id: "front", label: "Front label", detail: "The picture shown for the bottle", icon: "wine" },
+      { id: "back", label: "Back label", detail: "It often has the grapes and the strength", icon: "scan-text" },
     ],
   });
-  if (!from) return null;
-  const front = await takePhoto(ctx, from);
-  if (!front) return null;
-
-  const more = await ctx.ui.sheet<"back" | "read">({
-    title: "Is there a back label?",
-    items: [
-      { id: "back", label: "Photograph the back too", detail: "It often has the grapes and the strength", icon: "camera" },
-      { id: "read", label: "No, read this one", icon: "scan-text" },
-    ],
-  });
-  const back = more === "back" ? await takePhoto(ctx, from) : null;
-
-  const photos: Scanned = { photoFront: await ctx.media.put(front), ...(back ? { photoBack: await ctx.media.put(back) } : {}) };
+  if (!side) return null;
+  const photo = await takePhoto(ctx);
+  if (!photo) return null;
+  const kept: Scanned = { [FIELD[side]]: await ctx.media.put(photo) };
 
   const ai = ctx.caps.ai;
   if (!ai) {
     ctx.ui.toast("AI isn't available here, so the label can't be read. The photo is kept: fill in the rest by hand.");
-    return photos;
+    return kept;
   }
   const bar = ctx.ui.progress("Reading the label…");
   let read: LabelAnswer;
   try {
-    read = await ai.extract({ image: back ? [front, back] : front, instructions: INSTRUCTIONS, schema: LABEL });
+    read = await ai.extract({ image: photo, instructions: INSTRUCTIONS, schema: LABEL });
   } catch (e) {
     // The AI's own words for what went wrong: offline, no allowance left, turned off, too slow.
-    ctx.ui.toast(`${e instanceof Error && e.message ? e.message : "The label couldn't be read"}. The photo is kept: fill in the rest by hand.`);
-    return photos;
+    ctx.ui.toast(`${e instanceof Error && e.message ? e.message.replace(/\.$/, "") : "The label couldn't be read"}. The photo is kept: fill in the rest by hand.`);
+    return kept;
   } finally {
     bar.done();
   }
   const values = fromLabel(read, ctx.now().getFullYear());
   if (!read.readable || !Object.keys(values).length) {
     ctx.ui.toast("Nothing could be read from this label. The photo is kept: fill in the rest by hand, or scan again closer and with more light.");
-    return photos;
+    return kept;
   }
-  return { ...values, ...photos };
+  return { ...values, ...kept };
+}
+
+const empty = (v: unknown): boolean => v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0);
+
+/**
+ * The bottle page's button: scan one more side of a bottle that is already kept. The photo takes its
+ * side; what was read goes only into fields that are still empty, so the second label adds the
+ * grapes and never rewrites the name the person corrected.
+ */
+export async function scanMore(bottle: Record<string, unknown> & { id: string }, ctx: Ctx): Promise<void> {
+  const scanned = await scanLabel(ctx);
+  if (!scanned) return;
+  const { photoFront, photoBack, ...read } = scanned;
+  const added = Object.fromEntries(Object.entries(read).filter(([key]) => empty(bottle[key])));
+  await ctx.patch("bottle", bottle.id, { ...added, ...(photoFront ? { photoFront } : {}), ...(photoBack ? { photoBack } : {}) });
+  const n = Object.keys(added).length;
+  if (Object.keys(read).length) ctx.ui.toast(n ? `${photoBack ? "Back" : "Front"} label kept, ${n === 1 ? "1 field" : `${n} fields`} filled in` : `${photoBack ? "Back" : "Front"} label kept`);
 }
 
 /**
- * The cellar page's button: scan, then keep the bottle and open it. When the same wine is already in
+ * The cellar page's button: scan one side, then keep the bottle and open it; the other side is
+ * scanned from there. When the same wine is already in
  * the cellar, ask before making a second entry for it: most of the time it is one more of the same.
  */
 export async function scanBottle(ctx: Ctx): Promise<void> {
