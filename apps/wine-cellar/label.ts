@@ -61,7 +61,7 @@ const capital = (word: string, first: boolean): string => {
 };
 
 /**
- * Text as a person would write it: trimmed, single spaces, and capitals taken down when the WHOLE
+ * Text as a person would write it: trimmed, single spaces, and capitals put right when the WHOLE
  * text is in capitals. "LANGHE" becomes "Langhe" and "CÔTES-DU-RHÔNE" "Côtes-du-Rhône";
  * "Crozes-Hermitage" and "le Puy" are left alone, because somebody chose them.
  */
@@ -202,6 +202,17 @@ export function withoutYear(name: string, year: number | null): string {
   return out || name;
 }
 
+/**
+ * A name off a label. A model also answers all in small letters ("domaine le trébuchet", "cabernet
+ * sauvignon"), which no label prints: those get their capitals too. Only for what was READ, never
+ * for what a person typed, who may have meant "le Puy".
+ */
+export function named(value: unknown): string {
+  const text = tidy(value);
+  const letters = text.replace(/[^\p{L}]/gu, "");
+  return letters.length >= 2 && letters === letters.toLocaleLowerCase() && letters !== letters.toLocaleUpperCase() ? tidy(text.toLocaleUpperCase()) : text;
+}
+
 const percent = (value: unknown): number | null => (typeof value === "number" && value > 0 && value <= 25 ? Math.round(value * 10) / 10 : null);
 
 /** A bottle's fields, by key. Only what was found is there: a field left out keeps what it has. */
@@ -211,18 +222,18 @@ export type BottleValues = Partial<{ name: string; producer: string; vintage: nu
 export function fromLabel(read: LabelAnswer, thisYear: number): BottleValues {
   const year = vintage(read.vintage, thisYear, read.name);
   const values: BottleValues = {};
-  const name = withoutYear(tidy(read.name), year);
+  const name = withoutYear(named(read.name), year);
   if (name) values.name = name;
-  const producer = tidy(read.producer);
+  const producer = named(read.producer);
   if (producer) values.producer = producer;
   if (year !== null) values.vintage = year;
   const tone = colour(read.colour);
   if (tone) values.colour = tone;
-  const list = grapes(read.grapes ?? []);
+  const list = grapes(read.grapes ?? []).map(named);
   if (list.length) values.grapes = list;
-  const region = tidy(read.region);
+  const region = named(read.region);
   if (region) values.region = region;
-  const land = country(read.country);
+  const land = named(country(read.country));
   if (land) values.country = land;
   const strength = percent(read.alcohol);
   if (strength !== null) values.alcohol = strength;

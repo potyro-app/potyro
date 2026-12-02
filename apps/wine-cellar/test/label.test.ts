@@ -129,6 +129,17 @@ describe("fromLabel", () => {
     ).toEqual({ name: "Morgon", producer: "Domaine des Trois Pierres", vintage: 2023, colour: "red", grapes: ["Gamay"], region: "Beaujolais", country: "France", alcohol: 13, bio: true });
   });
 
+  it("gives capitals to what a model answered all in small letters, which no label prints", () => {
+    expect(fromLabel({ readable: true, name: "ocra", producer: "domaine le trébuchet", grapes: ["cabernet sauvignon", "merlot"], region: "côtes-du-rhône", country: "moldova" }, 2026)).toEqual({
+      name: "Ocra",
+      producer: "Domaine le Trébuchet",
+      grapes: ["Cabernet Sauvignon", "Merlot"],
+      region: "Côtes-du-Rhône",
+      country: "Moldova",
+    });
+    expect(fromLabel({ readable: true, name: "le Puy", producer: "Château le Puy" }, 2026)).toEqual({ name: "le Puy", producer: "Château le Puy" });
+  });
+
   it("leaves out what was not found, so a field keeps what it has", () => {
     expect(fromLabel({ readable: true, name: "Ocra", grapes: [], organic: false, alcohol: 0, country: " " }, 2026)).toEqual({ name: "Ocra" });
     expect(fromLabel({ readable: false }, 2026)).toEqual({});
