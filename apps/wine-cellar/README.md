@@ -41,3 +41,7 @@ as a description, and did not count bottles. Opening a cellar kept by it runs th
 grapes become a list, the year gets its own field (from the name, or from the label's text when a
 harvest word or nothing but the year stands there, never the year the house was founded), the
 country takes one spelling, the description becomes the notes, and each bottle counts as one.
+
+Version 2.1.0 then calls things by their names for whoever reads the data outside the app, on the
+Data page or in an exported database: `organic`, where the first version said `bio`; and a bottle no
+longer carries a copy of its last tasting's rating, which is read from the tastings.

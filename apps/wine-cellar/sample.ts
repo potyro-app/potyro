@@ -17,7 +17,7 @@ interface Sample {
   region: string;
   country: string;
   alcohol: number;
-  bio?: boolean;
+  organic?: boolean;
   bottles: number;
   /** The window, in years from now: [from, until]. */
   window?: [number, number];
@@ -28,13 +28,13 @@ interface Sample {
 }
 
 const SAMPLES: Sample[] = [
-  { name: "Morgon", producer: "Domaine des Trois Pierres", age: 3, colour: "red", grapes: ["Gamay"], region: "Beaujolais", country: "France", alcohol: 13, bio: true, bottles: 3, window: [-1, 2], price: 1800, shop: "The corner wine shop", place: "Rack, top row" },
+  { name: "Morgon", producer: "Domaine des Trois Pierres", age: 3, colour: "red", grapes: ["Gamay"], region: "Beaujolais", country: "France", alcohol: 13, organic: true, bottles: 3, window: [-1, 2], price: 1800, shop: "The corner wine shop", place: "Rack, top row" },
   { name: "Langhe Nebbiolo", producer: "Cascina Rovere", age: 4, colour: "red", grapes: ["Nebbiolo"], region: "Langhe", country: "Italy", alcohol: 14, bottles: 2, window: [0, 4], price: 2200, place: "Rack, top row", tasted: { rating: 4, note: "Roses and tar, still a little firm. Better with food.", daysAgo: 20 } },
   { name: "Naoussa", producer: "Ktima Aetos", age: 6, colour: "red", grapes: ["Xinomavro"], region: "Naoussa", country: "Greece", alcohol: 13.5, bottles: 1, window: [-3, 0], price: 1950, place: "Rack, bottom row" },
-  { name: "Côtes-du-Rhône", producer: "Cave du Vieux Moulin", age: 2, colour: "red", grapes: ["Grenache", "Syrah", "Carignan"], region: "Vallée du Rhône", country: "France", alcohol: 14.5, bio: true, bottles: 6, price: 950, shop: "Saturday market", place: "Box under the stairs" },
+  { name: "Côtes-du-Rhône", producer: "Cave du Vieux Moulin", age: 2, colour: "red", grapes: ["Grenache", "Syrah", "Carignan"], region: "Vallée du Rhône", country: "France", alcohol: 14.5, organic: true, bottles: 6, price: 950, shop: "Saturday market", place: "Box under the stairs" },
   { name: "Soave Classico", producer: "Corte Biancospino", age: 1, colour: "white", grapes: ["Garganega"], region: "Soave", country: "Italy", alcohol: 12.5, bottles: 2, window: [-1, 1], price: 1300, place: "Fridge door" },
   { name: "Riesling Kabinett", producer: "Weingut Sonnenhang", age: 5, colour: "white", grapes: ["Riesling"], region: "Mosel", country: "Germany", alcohol: 8.5, bottles: 1, window: [2, 12], price: 1600, place: "Rack, bottom row" },
-  { name: "Rosé de Provence", producer: "Mas de la Garrigue", age: 2, colour: "rose", grapes: ["Grenache", "Cinsault", "Syrah"], region: "Provence", country: "France", alcohol: 12.5, bio: true, bottles: 1, window: [-2, -1], price: 1200, place: "Fridge door" },
+  { name: "Rosé de Provence", producer: "Mas de la Garrigue", age: 2, colour: "rose", grapes: ["Grenache", "Cinsault", "Syrah"], region: "Provence", country: "France", alcohol: 12.5, organic: true, bottles: 1, window: [-2, -1], price: 1200, place: "Fridge door" },
   { name: "Crémant Brut", producer: "Maison Hirondelle", age: 3, colour: "sparkling", grapes: ["Chardonnay", "Pinot Noir"], region: "Bourgogne", country: "France", alcohol: 12, bottles: 0, price: 1500, tasted: { rating: 5, note: "Opened for the birthday. Fine bubbles, green apple, gone in an hour.", daysAgo: 6 } },
 ];
 
@@ -75,13 +75,12 @@ export function sampleBottles(now: Date): Array<Record<string, unknown> & { samp
     region: s.region,
     country: s.country,
     alcohol: s.alcohol,
-    bio: s.bio === true,
+    organic: s.organic === true,
     bottles: s.bottles,
     ...(s.window ? { drinkFrom: thisYear + s.window[0], drinkUntil: thisYear + s.window[1] } : {}),
     ...(s.price ? { price: s.price } : {}),
     ...(s.shop ? { shop: s.shop } : {}),
     ...(s.place ? { place: s.place } : {}),
-    ...(s.tasted ? { rating: s.tasted.rating } : {}),
   }));
 }
 

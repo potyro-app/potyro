@@ -119,8 +119,8 @@ describe("Wine Cellar — the app", () => {
   });
 
   it("upgrades a cellar kept by the first version", () => {
-    expect(app.version).toBe("2.0.0");
-    expect(app.migrations!.map((m) => [m.from, m.to])).toEqual([["1.0.0", "2.0.0"]]);
+    expect(app.version).toBe("2.1.0");
+    expect(app.migrations!.map((m) => [m.from, m.to])).toEqual([["1.0.0", "2.0.0"], ["2.0.0", "2.1.0"]]);
     const step = app.migrations![0]!.steps[0] as unknown as { transform: (r: Record<string, unknown>) => Record<string, unknown> };
     expect(step.transform({ id: "x", createdAt: "", updatedAt: "", name: "XINOMAVRO", grape: "XINOMAVRO", country: "Greece", description: "2019" })).toMatchObject({ name: "Xinomavro", grapes: ["Xinomavro"], vintage: 2019, bottles: 1 });
   });
@@ -143,12 +143,12 @@ describe("the cellar page", () => {
   });
 
   it("filters by country, by grape (one of a blend is enough) and by organic", () => {
-    const b = bottle({ country: "France", grapes: ["Grenache", "Syrah"], bio: false });
+    const b = bottle({ country: "France", grapes: ["Grenache", "Syrah"], organic: false });
     expect(shown(b, { country: ["France", "Italy"] })).toBe(true);
     expect(shown(b, { country: ["Italy"] })).toBe(false);
     expect(shown(b, { grape: ["Syrah"] })).toBe(true);
     expect(shown(b, { grape: "Gamay" })).toBe(false);
-    expect(shown(b, { bio: true })).toBe(false);
+    expect(shown(b, { organic: true })).toBe(false);
   });
 
   it("adds up the bottles and what is ready to open", () => {
@@ -169,6 +169,22 @@ describe("the cellar page", () => {
     const page = app.pages.find((p) => p.id === "bottle")!.view as { primaryAction: unknown; actions: unknown[] };
     expect(page.primaryAction).toBe("drink");
     expect(page.actions).toEqual(["scan", "another"]);
+  });
+});
+
+describe("a bottle's last rating", () => {
+  const liked = (app.entities.bottle!.computed!.liked as { value: (b: Resolved, ctx: Ctx) => Promise<unknown> }).value;
+  it("is read from its tastings, the latest that was rated, and is stored nowhere on the bottle", async () => {
+    const rows = [
+      { id: "t1", bottle: "b1", when: "2026-01-02", rating: 2 },
+      { id: "t2", bottle: { id: "b1" }, when: "2026-03-02", rating: 5 },
+      { id: "t3", bottle: "b1", when: "2026-04-02" },
+      { id: "t4", bottle: "other", when: "2026-05-02", rating: 1 },
+    ];
+    expect(await liked(bottle(), fakeCtx({ rows }).ctx)).toBe("★★★★★");
+    expect(await liked(bottle(), fakeCtx({ rows: [] }).ctx)).toBeNull();
+    expect(Object.keys(app.entities.bottle!.fields)).not.toContain("rating");
+    expect(Object.keys(app.entities.bottle!.fields)).toContain("organic");
   });
 });
 
@@ -221,7 +237,7 @@ describe("Scan label, on a bottle that is already kept", () => {
 describe("Scan label, in the form", () => {
   it("reads the front label and returns the bottle's fields with the photo", async () => {
     const { ctx, log } = fakeCtx({ sheets: ["front"] });
-    expect(await fill(draft, ctx)).toEqual({ name: "Morgon", producer: "Domaine des Trois Pierres", vintage: 2023, colour: "red", grapes: ["Gamay"], region: "Beaujolais", country: "France", alcohol: 13, bio: true, photoFront: { key: "m1", mime: "image/jpeg" } });
+    expect(await fill(draft, ctx)).toEqual({ name: "Morgon", producer: "Domaine des Trois Pierres", vintage: 2023, colour: "red", grapes: ["Gamay"], region: "Beaujolais", country: "France", alcohol: 13, organic: true, photoFront: { key: "m1", mime: "image/jpeg" } });
     expect(log.asked).toHaveLength(1);
     expect(log.asked[0]).toMatchObject({ instructions: INSTRUCTIONS, schema: LABEL });
     expect(log.progress).toEqual(["Reading the label…", "done"]);
@@ -305,7 +321,7 @@ describe("Drank one", () => {
     await action("drink")(bottle(), ctx, { rating: "4", note: "  Roses and tar.  " });
     expect(log.created).toEqual([{ entity: "tasting", data: { bottle: "b1", wine: "Morgon 2023", when: NOW, rating: 4, note: "Roses and tar." } }]);
     expect(log.added).toEqual([{ id: "b1", field: "bottles", delta: -1 }]);
-    expect(log.patched).toEqual([{ id: "b1", data: { rating: 4 } }]);
+    expect(log.patched).toEqual([]);
     expect(log.toasts).toEqual(["Morgon 2023: 1 bottle left"]);
   });
 

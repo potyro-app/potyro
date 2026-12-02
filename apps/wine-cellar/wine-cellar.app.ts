@@ -37,7 +37,6 @@ async function drink(bottle: Resolved, ctx: Ctx, input?: unknown): Promise<void>
   });
   const had = left(bottle);
   if (had > 0) await ctx.increment("bottle", bottle.id, "bottles", -1);
-  if (rating) await ctx.patch("bottle", bottle.id, { rating });
   ctx.ui.toast(had > 1 ? `${title(bottle)}: ${bottlesText(had - 1)} left` : `That was the last ${title(bottle)}`);
 }
 
@@ -45,7 +44,7 @@ export default defineApp({
   id: "wine-cellar",
   name: "Wine Cellar",
   icon: "wine",
-  version: "2.0.0",
+  version: "2.1.0",
   schemaVersion: 2,
   language: "en",
   theme: { accent: "#8c2f4b" },
@@ -71,20 +70,19 @@ export default defineApp({
         region: { type: "text", suggest: true, width: "half", label: "Region" },
         country: { type: "text", suggest: true, width: "half", label: "Country" },
         alcohol: { type: "number", unit: "%", min: 0, max: 25, step: 0.1, width: "half", label: "Alcohol" },
-        bio: { type: "boolean", default: false, width: "half", label: "Organic" },
+        organic: { type: "boolean", default: false, width: "half", label: "Organic" },
         bottles: { type: "number", integer: true, min: 0, default: 1, width: "half", label: "Bottles left" },
         place: { type: "text", suggest: true, width: "half", label: "Where it is", placeholder: "Rack, top row" },
         drinkFrom: { type: "number", integer: true, min: 1900, max: 2200, width: "half", label: "Drink from", help: "A year. Leave empty when any time is fine." },
         drinkUntil: { type: "number", integer: true, min: 1900, max: 2200, width: "half", label: "Drink until" },
         price: { type: "money", min: 0, width: "half", label: "Price a bottle" },
         shop: { type: "text", suggest: true, width: "half", label: "Bought at" },
-        rating: { type: "number", integer: true, min: 1, max: 5, hidden: true, label: "Last rating" },
         notes: { type: "text", multiline: true, label: "Notes" },
       },
       groups: [
         { fields: ["name", "vintage", "colour", "producer"] },
         { title: "In the cellar", fields: ["bottles", "place", "drinkFrom", "drinkUntil"] },
-        { title: "The wine", fields: ["grapes", "region", "country", "alcohol", "bio"] },
+        { title: "The wine", fields: ["grapes", "region", "country", "alcohol", "organic"] },
         { title: "Bought", fields: ["price", "shop"], collapsed: true },
         { title: "Labels", fields: ["photoFront", "photoBack"] },
         { title: "Notes", fields: ["notes"], collapsed: true },
@@ -104,7 +102,15 @@ export default defineApp({
         // "Ready to drink · 2024–2030"; a bottle with no window says so in words, never as a dash.
         drink: { value: (b, ctx) => [STATE_WORDS[state(b, ctx.now())], windowText(b)].filter(Boolean).join(" · "), label: "Drink" },
         when: { value: (b, ctx) => state(b, ctx.now()), label: "When to drink", labels: STATE_WORDS },
-        liked: { value: (b) => stars(b.rating) || null, label: "Last time" },
+        // The rating of the latest tasting, read from the tastings: it is kept once, where it was given.
+        liked: {
+          value: async (b, ctx) => {
+            const mine = (await ctx.query("tasting")).filter((t) => (t.bottle as { id?: string } | string | undefined) === b.id || (t.bottle as { id?: string } | undefined)?.id === b.id);
+            const rated = mine.filter((t) => typeof t.rating === "number").sort((x, y) => +new Date(String(y.when)) - +new Date(String(x.when)));
+            return stars(rated[0]?.rating) || null;
+          },
+          label: "Last time",
+        },
       },
       actions: {
         drink: {
@@ -174,7 +180,7 @@ export default defineApp({
           { label: "Search", param: "q", type: "text", placeholder: "Wine, producer, grape, region…" },
           { label: "Country", param: "country", from: "country", multi: true },
           { label: "Grape", param: "grape", from: "grapes", multi: true },
-          { label: "Organic", param: "bio", type: "boolean" },
+          { label: "Organic", param: "organic", type: "boolean" },
           { label: "Finished too", param: "all", type: "boolean" },
         ],
         filter: (b, ctx) => {
@@ -185,7 +191,7 @@ export default defineApp({
           if (countries.length && !countries.includes(b.country)) return false;
           const wanted = [ctx.params.grape ?? []].flat();
           if (wanted.length && !wanted.some((g) => (Array.isArray(b.grapes) ? b.grapes : []).includes(g))) return false;
-          return !(ctx.params.bio && !b.bio);
+          return !(ctx.params.organic && !b.organic);
         },
         sort: (a, b) => title(a).localeCompare(title(b)),
         emptyText: "Scan a bottle's label and it is filed here: the wine, its year, its grapes, where it is from. Or add one by hand.",
@@ -237,7 +243,7 @@ export default defineApp({
         actions: ["scan", "another"],
         sections: [
           { title: "In the cellar", fields: ["bottles", "place", "drink"] },
-          { title: "The wine", fields: ["producer", "grapes", "region", "country", "alcohol", "bio"] },
+          { title: "The wine", fields: ["producer", "grapes", "region", "country", "alcohol", "organic"] },
           { title: "Tastings", related: { entity: "tasting", via: "bottle", view: "timeline", date: "when", display: { primary: "stars", secondary: "note" }, onOpen: { page: "tasting", param: { tastingId: "id" } } } },
           { title: "Bought", fields: ["price", "shop"], collapsed: true },
           { title: "Labels", fields: ["photoFront", "photoBack"] },
@@ -270,5 +276,12 @@ export default defineApp({
   ],
   // The first version kept one line of grapes, the year inside the name and the label's text as a
   // description, and did not count bottles. Its only entity was the bottle, so every record is one.
-  migrations: [{ from: "1.0.0", to: "2.0.0", steps: [{ transform: (record) => upgrade(record, new Date().getFullYear()) }] }],
+  //
+  // 2.1.0 calls things by their names for whoever reads the data outside the app, on the Data page or
+  // in an exported database: "organic", where the first version said "bio"; and a bottle no longer
+  // carries a copy of its last tasting's rating.
+  migrations: [
+    { from: "1.0.0", to: "2.0.0", steps: [{ transform: (record) => upgrade(record, new Date().getFullYear()) }] },
+    { from: "2.0.0", to: "2.1.0", steps: [{ op: "renameField", entity: "bottle", from: "bio", to: "organic" }, { op: "dropField", entity: "bottle", field: "rating" }] },
+  ],
 });

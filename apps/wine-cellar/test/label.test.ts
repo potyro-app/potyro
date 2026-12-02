@@ -126,7 +126,7 @@ describe("fromLabel", () => {
   it("makes a bottle's fields of a reading", () => {
     expect(
       fromLabel({ readable: true, name: "MORGON 2023", producer: "DOMAINE DES TROIS PIERRES", vintage: null, colour: "red", grapes: ["GAMAY"], region: "BEAUJOLAIS", country: "FRANCE", alcohol: 13, organic: true }, 2026),
-    ).toEqual({ name: "Morgon", producer: "Domaine des Trois Pierres", vintage: 2023, colour: "red", grapes: ["Gamay"], region: "Beaujolais", country: "France", alcohol: 13, bio: true });
+    ).toEqual({ name: "Morgon", producer: "Domaine des Trois Pierres", vintage: 2023, colour: "red", grapes: ["Gamay"], region: "Beaujolais", country: "France", alcohol: 13, organic: true });
   });
 
   it("gives capitals to what a model answered all in small letters, which no label prints", () => {

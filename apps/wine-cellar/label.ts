@@ -216,7 +216,7 @@ export function named(value: unknown): string {
 const percent = (value: unknown): number | null => (typeof value === "number" && value > 0 && value <= 25 ? Math.round(value * 10) / 10 : null);
 
 /** A bottle's fields, by key. Only what was found is there: a field left out keeps what it has. */
-export type BottleValues = Partial<{ name: string; producer: string; vintage: number; colour: Colour; grapes: string[]; region: string; country: string; alcohol: number; bio: boolean }>;
+export type BottleValues = Partial<{ name: string; producer: string; vintage: number; colour: Colour; grapes: string[]; region: string; country: string; alcohol: number; organic: boolean }>;
 
 /** What a reading found, as the values a bottle takes. */
 export function fromLabel(read: LabelAnswer, thisYear: number): BottleValues {
@@ -237,7 +237,7 @@ export function fromLabel(read: LabelAnswer, thisYear: number): BottleValues {
   if (land) values.country = land;
   const strength = percent(read.alcohol);
   if (strength !== null) values.alcohol = strength;
-  if (read.organic === true) values.bio = true;
+  if (read.organic === true) values.organic = true;
   return values;
 }
 
