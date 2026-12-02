@@ -34,8 +34,11 @@ The generated `android/` project is **git-ignored** — it's reproduced determin
 ## First run (generate + open)
 
 ```bash
-# 1. Build the web app the native shell will wrap
-pnpm --filter @potyro/shell build:web
+# 1. Build the web app the native shell will wrap. The native app is not served from the site, so
+#    tell it which site is its own (packages/shell/src/site.ts): the sync relay, the free AI, the
+#    request service and the links people send are all derived from it. Without it the app works
+#    alone on the phone, and an app's AI says "Free AI isn't available yet".
+VITE_POTYRO_SITE=https://potyro.app pnpm --filter @potyro/shell build:web
 
 # 2. Generate the Android project (first time only) — also patches the manifest for exact alarms
 cd packages/native
@@ -51,12 +54,14 @@ launch it will Gradle-sync; then pick your device and Run.
 ## Iterating (after web changes)
 
 ```bash
-pnpm --filter @potyro/shell build:web      # rebuild web
+VITE_POTYRO_SITE=https://potyro.app pnpm --filter @potyro/shell build:web      # rebuild web, for its site
 pnpm --filter @potyro/native cap:sync      # copy dist → android + re-patch manifest
 # then Run ▶ again in Android Studio (or `pnpm --filter @potyro/native cap:open`)
 ```
 
-Shortcut for the whole loop: `pnpm --filter @potyro/native android` (build web → sync → open).
+Shortcut for the whole loop: `VITE_POTYRO_SITE=https://potyro.app pnpm --filter @potyro/native android`
+(build web → sync → open). The variable is read by the web build; leave it out only for a build
+that is meant to know no site.
 
 ## What to test on the device
 
