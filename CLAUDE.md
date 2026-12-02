@@ -85,7 +85,7 @@ the full table with what each depends on is docs/00 §The package map.
 - `packages/shell`: the product — launcher, navigation, panels, Studio, trust, import/export, sharing, the composition root (`main.tsx`), the PWA build
 - `packages/create-potyro`: `npm create potyro <dir>`
 - `packages/legal`: the privacy and terms pages, built from `docs/legal/`
-- `apps/`: twenty-one real apps, each an installable package, the gallery's content; `examples/`:
+- `apps/`: twenty-three real apps, each an installable package, the gallery's content; `examples/`:
   the six living fixtures the tests and tutorials use; `e2e/`: the browser suite; `gallery/`: the
   public gallery site; `scripts/`: the gate, the watcher, shipping, the checks; `deploy/`: the servers
 

@@ -282,6 +282,12 @@ importers:
         specifier: ^18.3.12
         version: 18.3.31
 
+  apps/wine-cellar:
+    dependencies:
+      potyro:
+        specifier: workspace:*
+        version: link:../../packages/schema
+
   apps/word-watch:
     dependencies:
       potyro:

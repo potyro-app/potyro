@@ -1,0 +1,17 @@
+{
+  "name": "@potyro/app-wine-cellar",
+  "version": "0.0.0",
+  "author": "Edgar Zanella Alvarenga",
+  "private": true,
+  "type": "module",
+  "description": "A wine cellar: scan a label and the bottle is filed, with how many are left, when to drink it, and what you thought of it (ctx.caps.ai, docs/23)",
+  "license": "Apache-2.0",
+  "scripts": {
+    "build": "mkdir -p dist && node ../../scripts/pack-app.mjs wine-cellar.app.ts -o dist/wine-cellar.potyro-app.zip",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "potyro": "workspace:*"
+  }
+}
