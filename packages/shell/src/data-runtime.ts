@@ -23,6 +23,7 @@ import { shellDialogs } from "./dialog.js";
 import type { UserApp } from "./user-apps.js";
 import { languagePrefs } from "./locale.js";
 import { failureWords } from "./failure-words.js";
+import { mergeShape, rememberedShape } from "./declared-shape.js";
 
 export interface DataEntity {
   key: string;
@@ -43,8 +44,9 @@ export interface DataSession {
 /**
  * Keep only the fields the schema accepts on their own terms.
  *
- * A field is read literally, so a property written as code is missing from it — an enum whose
- * `options` come from a const has no options here. Rather than let one such field fail the whole app,
+ * Read from the source, a field has only what is written there as a literal — an enum whose
+ * `options` come from a const has no options — until the app has been opened here and said what it
+ * declares (declared-shape.ts). Rather than let one such field fail the whole app,
  * each field is added only if the definition still validates with it; the rest fall back to raw.
  */
 /** An app's languages and the one to show it in, for a definition built from its source (#302). */
@@ -87,7 +89,8 @@ export function dataDefinition(appId: string, declared: Record<string, DeclaredE
 
 /** Open `app`'s store (the one it really uses — local or synced) with a data-only runtime over it. */
 export async function openDataSession(app: UserApp, caps: Capabilities): Promise<DataSession> {
-  const declared = (await declaredEntities(app.source)) ?? {};
+  // What the app declared when it last ran here, where there is that; its source's reading otherwise.
+  const declared = mergeShape((await declaredEntities(app.source)) ?? {}, rememberedShape(app));
   const langs = await declaredLanguages(app.source);
   const words: DataWords = { ...langs, shownIn: pickLanguage(languagePrefs(), langs) };
   const { app: definition, rejected } = dataDefinition(app.id, declared, words);

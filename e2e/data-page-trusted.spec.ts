@@ -163,3 +163,25 @@ test("a thousand records open at once: rows are drawn as you scroll, and search 
   await dataPage(page).getByRole("searchbox", { name: "Find in these records" }).fill("Bulk 0");
   await expect(dataPage(page).getByRole("cell", { name: "Bulk 0", exact: true })).toBeVisible();
 });
+
+test("a field whose choices come from a constant is edited here once the app has been opened", async ({ page }) => {
+  // Places declares `kind: { type: "enum", options: KINDS, … }`. Read from the source alone that field
+  // has no choices and cannot be a form control; the app itself, opened once, says what it declares
+  // (declared-shape.ts), and the Data page takes its word from then on.
+  await home(page);
+  await page.goto("/?data=places");
+  const data = dataPage(page);
+  await data.getByRole("tab", { name: /Place/ }).click();
+  const table = data.locator(".k-data-table");
+  await table.locator("tbody tr").first().click();
+  await expect(page.locator(".k-sheet").last().getByRole("button", { name: /^Save/ })).toBeVisible();
+  await expect(page.locator(".k-sheet").last().locator(".k-form-field", { hasText: /^Kind/ })).toHaveCount(0);
+  await page.locator(".k-sheet").last().getByRole("button", { name: "Cancel" }).click();
+
+  await page.goto("/?user=places");
+  await expect(page.getByRole("navigation", { name: "Pages" })).toBeVisible({ timeout: 30_000 });
+  await page.goto("/?data=places");
+  await data.getByRole("tab", { name: /Place/ }).click();
+  await table.locator("tbody tr").first().click();
+  await expect(page.locator(".k-sheet").last().locator(".k-form-field", { hasText: /^Kind/ })).toHaveCount(1);
+});

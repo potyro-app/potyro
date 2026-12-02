@@ -44,6 +44,7 @@ import { restoreScope } from "./scope.js";
 import { getUserApp, listUserApps } from "./user-apps.js";
 import { Toaster } from "./toaster.js";
 import { compose, type Composed } from "./compose.js";
+import { rememberShape } from "./declared-shape.js";
 import { createNavBridge, createUiBridge } from "./ui-bridge.js";
 import { screenAwake } from "./keep-awake.js";
 import { setTimerNotifier, timerHub } from "./timer-hub.js";
@@ -837,6 +838,8 @@ async function bootUserApp(id: string, root: HTMLElement, toaster: Toaster, caps
   // The launcher badge's reminders (#86): due times, so one that falls due while the app is closed counts.
   stops.push(watchReminderTimes(composed!.runtime, store, (due) => recordSignals(appKey("user", id), { due })));
   // Its live launcher tile (docs/04 §Tile), run again after its data changes: home shows what you just did.
+  // What it declares, for the Data page, which shows its records without running it (declared-shape.ts).
+  rememberShape(saved, composed!.loaded.definition);
   stops.push(watchTile({ id, source: saved.source }, composed!.loaded, composed!.runtime, store));
   await restoreScope(composed!.runtime, id);
 

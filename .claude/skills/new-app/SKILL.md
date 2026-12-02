@@ -55,7 +55,11 @@ and `react` (`pnpm lint:boundaries` refuses anything else).
    from `e2e/library-demos.ts`; assert on what the person sees. Run it on the CI machine, not a laptop.
 4. Sealed too when it has custom views: the same app through `dev:sandbox` or a `-sandbox` spec;
    screens are in `.k-sealed-view iframe` frames.
-5. `pnpm --filter @potyro/generator gen:corpus` — the app is part of what the Studio's model reads;
+5. The Data page (home → Your data, or `?data=<id>`) after opening the app once: every field is a
+   column and a control in its edit form, with the app's own words. The data is also what an export's
+   SQLite holds, so a fact belongs in a stored field with a clear name, not only in a computed value.
+   `packages/shell/test/declared-shape.test.ts` checks the fields of every app in `apps/` and `examples/`.
+6. `pnpm --filter @potyro/generator gen:corpus` — the app is part of what the Studio's model reads;
    its test fails while the corpus is stale.
 
 ## The gallery (when asked)
