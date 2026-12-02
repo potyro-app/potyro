@@ -52,8 +52,11 @@ store, its choice does not leak past `packages/store`.
 - A `media` field stores a `MediaRef` (`{ key, mime, w?, h? }`, `packages/schema/src/types/core.ts`).
   The bytes are a row in `blobs` in `SqliteStore`, and in `JazzStore` a `FileStream` CoValue of their
   own, fetched when someone opens the photo (ADR 0001 D5).
-- A picture is re-encoded at 2048 px on its longest edge before it is stored, unless the field says
-  `full: true` (`packages/views/src/image-scale.ts`).
+- A picture is re-encoded at 2048 px on its longest edge before it is stored, in `ctx.media.put`:
+  a form's photo field and an app's own `ctx.media.put(photo)` after `ctx.caps.camera.capture()`
+  store the same size. `full: true` keeps the original, on the field or on the call
+  (`packages/host/src/image-scale.ts`). A PNG stays a PNG; a GIF, an SVG, a video or any other file
+  is never touched; a picture stored before this (2026-12) keeps the size it has.
 - An export carries the bytes, not just the references: they are in its `data.sqlite`
   (`e2e/media-trusted.spec.ts`).
 

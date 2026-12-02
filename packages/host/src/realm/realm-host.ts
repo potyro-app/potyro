@@ -638,7 +638,7 @@ export class RealmLoadedApp implements LoadedApp {
         return ctx.storage.keys(opt(0));
       case "media.put":
         if (!(a[0] instanceof Blob)) throw new Error("ctx.media.put takes a Blob");
-        return ctx.media.put(a[0]);
+        return ctx.media.put(a[0], (a[1] as { full?: unknown } | undefined)?.full === true ? { full: true } : undefined);
       case "media.url":
         return ctx.media.url(x(0));
       case "files.list":

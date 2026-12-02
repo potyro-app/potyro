@@ -274,7 +274,7 @@ export const HARNESS_SOURCE = `${MARSHAL_SOURCE}
         keys: async function(prefix){ return bridge({op:"storage.keys", prefix:prefix||null}); }
       },
       media: {
-        put: async function(x){ return bridge({op:"media.put", bytes: pictureArg(x, "ctx.media.put")}); },
+        put: async function(x, o){ return bridge({op:"media.put", bytes: pictureArg(x, "ctx.media.put"), full: !!(o && o.full === true)}); },
         url: async function(ref){ return bridge({op:"media.url", ref:ref}); }
       },
       // The app's own folder (#252): the same surface as a trusted app's, answered by the host.

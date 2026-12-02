@@ -301,7 +301,7 @@ describe("capabilities outside the core", () => {
     ["ctx.caps.geo", ["current(): Promise<{ lat: number; lng: number }>"]],
     ["ctx.caps.notifications.schedule", ["schedule(n: { id: string; at: Date; title: string; body?: string }): Promise<void>;"]],
     ["ctx.caps", ["export interface Caps", "ai?: AiCapability;"]],
-    ["ctx.media", ["put(bytes: Blob): Promise<MediaRef>;"]],
+    ["ctx.media", ["put(bytes: Blob, opts?: { full?: boolean }): Promise<MediaRef>;"]],
     ["ctx.views", ["export interface CtxViews", "flyTo("]],
     ["ctx.format.date", ["export interface CtxFormat", "export interface FormatDateOptions"]],
     ["ctx.space", ["export interface Space", "invite(): Promise<string>;"]],

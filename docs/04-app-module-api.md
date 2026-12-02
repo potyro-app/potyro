@@ -440,7 +440,9 @@ interface Ctx {
   };
 
   // ---- media helpers ----
-  media: { put(bytes: Blob): Promise<MediaRef>; url(ref: MediaRef): Promise<string>; };
+  // put keeps a picture or file. A photo is stored at 2048 px on its longest edge, whoever put it
+  // (a form's photo field, or your code after camera.capture()); { full: true } keeps the original.
+  media: { put(bytes: Blob, opts?: { full?: boolean }): Promise<MediaRef>; url(ref: MediaRef): Promise<string>; };
 
   // ---- the app's own folder (#252) ----
   // A file is named by path ("notes/a.md") or by a `file` field's value (a FileRef, by id, so it

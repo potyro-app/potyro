@@ -3,7 +3,7 @@
 // there a capture is its bytes with a type — and it used to be no capture at all ("not marshalable"),
 // with `ctx.media.put` refused, so an action that began with a photo stopped at its first line.
 
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { defineApp } from "potyro";
 import { MemoryStore } from "@potyro/store";
 import { FakeAi, FakeCapabilities } from "@potyro/capabilities";
@@ -598,4 +598,44 @@ describe("what the host keeps for a QuickJS box", () => {
     ]);
     box.dispose();
   }, 30_000);
+});
+
+// ctx.media.put cuts a photo down where it is kept (image-scale.ts), on the host's side of every
+// runner; `full: true` has to cross the box's edge to keep the original. Node has no canvas, so the
+// browser's two pieces are stood in for: any photo is "4000 wide" and re-encodes to three bytes.
+describe("a photo is stored smaller unless the app asks for the original, in every runner", () => {
+  const KEEP = (opts: string) => `async function (r, ctx) {
+    var shot = await ctx.caps.camera.capture();
+    await ctx.patch("run", r.id, { out: "kept", photo: await ctx.media.put(shot${opts}) });
+  }`;
+  const withCanvas = async <T,>(fn: () => Promise<T>): Promise<T> => {
+    vi.stubGlobal("createImageBitmap", async () => ({ width: 4000, height: 3000, close: () => {} }));
+    vi.stubGlobal(
+      "OffscreenCanvas",
+      class {
+        getContext() {
+          return { drawImage: () => {} };
+        }
+        async convertToBlob(o: { type: string }) {
+          return new Blob([new Uint8Array(3)], { type: o.type });
+        }
+      },
+    );
+    try {
+      return await fn();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  };
+
+  for (const runner of ["trusted" as const, ...RUNNERS]) {
+    const name = runner === "trusted" ? "trusted" : runner.name;
+    it(`${name}: shrunk by default, whole with full: true`, async () => {
+      const picture = photo(64 * 1024);
+      const small = await withCanvas(() => run(runner, KEEP(""), { camera: true }, { picture }));
+      const whole = await withCanvas(() => run(runner, KEEP(", { full: true }"), { camera: true }, { picture }));
+      expect(small.keptBlob?.size).toBe(3);
+      expect(await same(whole.keptBlob, picture)).toBe(true);
+    });
+  }
 });

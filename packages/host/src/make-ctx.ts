@@ -11,6 +11,7 @@ import { mapEditsOnto } from "./text-transform.js";
 import { fileInfo, fileSpace, isReservedPath, mimeOf, type FileSpace, type FileTarget, type Store } from "@potyro/store";
 import type { Capabilities } from "@potyro/capabilities";
 import { mediateCaps } from "./mediate.js";
+import { shrinkImage } from "./image-scale.js";
 import { assertNotAuthor, stampAuthor, stripAuthor } from "./authorship.js";
 import { prefetchRelated, resolveRecord, type ResolveDeps } from "./resolve.js";
 import type { LoadedApp, MakeCtxBase, ShownShare, ShownUiItem } from "./types.js";
@@ -581,7 +582,9 @@ export function buildCtx(app: LoadedApp, base: MakeCtxBase): Ctx {
     }),
 
     media: {
-      put: (bytes) => store.putBlob(bytes),
+      // Every picture an app keeps comes through here, so this is where a photo is cut down to a
+      // size worth keeping (image-scale.ts). Anything that is not a photo passes through untouched.
+      put: async (bytes, opts) => store.putBlob(opts?.full === true ? bytes : await shrinkImage(bytes)),
       url: (ref) => mediaUrl(store, ref),
     },
 

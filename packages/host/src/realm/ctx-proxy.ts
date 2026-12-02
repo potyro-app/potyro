@@ -243,7 +243,7 @@ export function makeRealmCtx(base: CtxBase, tx: Transport, opts: RealmCtxOptions
     },
     caps,
     media: {
-      put: (bytes) => call<MediaRef>("media.put", bytes),
+      put: (bytes, o) => call<MediaRef>("media.put", bytes, o?.full === true ? { full: true } : undefined),
       url: async (ref) => localUrl(await call("media.url", ref ? { key: ref.key, mime: ref.mime } : ref)) as string,
     },
     files,
