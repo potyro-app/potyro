@@ -169,7 +169,7 @@ In dependency order, lowest first:
 | `packages/shell` | the product: launcher, navigation, panels, the Studio, trust prompts, import and export, sharing, the composition root, the PWA build | everything above |
 | `packages/create-potyro` | `npm create potyro <dir>`: a starter for writing an app outside this repo | nothing |
 
-Beside the packages: `apps/` holds twenty-one real apps, each built as an installable package, which
+Beside the packages: `apps/` holds twenty-three real apps, each built as an installable package, which
 are the gallery's content and part of the corpus the Studio's model reads; `examples/` holds the six
 living fixtures (recipes, plants, places, groceries, split, workout) that the tests and the tutorials
 are written against; `docs/tutorials/code` holds the tutorial's code, stage by stage, checked by its
