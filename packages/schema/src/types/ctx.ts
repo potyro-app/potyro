@@ -473,7 +473,8 @@ export interface CtxFormat {
 
 /** Media helpers (docs/04). */
 export interface CtxMedia {
-  put(bytes: Blob): Promise<MediaRef>;
+  /** Keeps a picture or file. A photo is stored at 2048 px on its longest edge; `full: true` keeps the original. */
+  put(bytes: Blob, opts?: { full?: boolean }): Promise<MediaRef>;
   url(ref: MediaRef): Promise<string>;
 }
 

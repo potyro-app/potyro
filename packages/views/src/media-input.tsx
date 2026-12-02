@@ -19,7 +19,6 @@ import type { PotyroRuntime } from "@potyro/runtime";
 import type { MediaField, MediaRef } from "potyro";
 import { ActionMenu, type MenuEntry } from "./menu.js";
 import { usePhone } from "./media.js";
-import { shrinkImage } from "./image-scale.js";
 
 export interface MediaInputProps {
   runtime: PotyroRuntime;
@@ -69,10 +68,9 @@ export function MediaInput({ runtime, field, value, onChange, label }: MediaInpu
     setFailed(null);
     setAdding(true);
     try {
-      // A camera photo is re-encoded to something a personal app can keep, unless the field says it
-      // needs the original (`full`). Everything else — video, audio, a PDF — passes through.
-      const stored = field.full === true ? blob : await shrinkImage(blob);
-      const ref = await runtime.ctx.media.put(stored);
+      // `ctx.media.put` cuts a camera photo down to something a personal app can keep, unless the
+      // field says it needs the original (`full`). Everything else — video, audio, a PDF — passes through.
+      const ref = await runtime.ctx.media.put(blob, field.full === true ? { full: true } : undefined);
       write(many ? [...refs, ref] : [ref]);
     } catch (err) {
       // Never swallowed: the person chose a file and must be told it did not land.

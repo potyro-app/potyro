@@ -6,13 +6,16 @@
 // megabytes to every person in it, and a browser that has fallen back to local storage cannot hold
 // even one (which is how this started: "Couldn't add it: The quota has been exceeded").
 //
-// So an image is re-encoded at 2048 pixels on its longest edge before it is stored. A field that
-// needs the original says so (`full: true`) — a scanned document, a receipt, a photo to crop hard.
+// So an image is re-encoded at 2048 pixels on its longest edge before it is stored: in
+// `ctx.media.put`, which is where every picture is kept, whether a form's photo field put it there
+// or an app's own code after `ctx.caps.camera.capture()`. What needs the original says so
+// (`full: true`, on the field or on the call) — a scanned document, a receipt, a photo to crop hard.
 //
 // Three rules keep this from ever losing something it shouldn't:
 //   • only bitmaps — an SVG is drawing instructions and a GIF may be an animation; both pass through
 //   • never grow a file — if the re-encode comes out larger (already-optimised small JPEGs do), the
 //     original is kept
+//   • a PNG stays a PNG — it may be see-through, and a JPEG has no such thing
 //   • never fail a capture — a format the browser cannot decode (HEIC on a desktop, say) passes
 //     through untouched rather than taking the photo down with it
 
@@ -39,12 +42,12 @@ function makeCanvas(width: number, height: number): Canvasish | null {
   return el as unknown as Canvasish;
 }
 
-async function toBlob(canvas: Canvasish, quality: number): Promise<Blob | null> {
+async function toBlob(canvas: Canvasish, type: string, quality: number): Promise<Blob | null> {
   const off = canvas as unknown as { convertToBlob?: (o: { type: string; quality: number }) => Promise<Blob> };
-  if (off.convertToBlob) return off.convertToBlob({ type: "image/jpeg", quality });
+  if (off.convertToBlob) return off.convertToBlob({ type, quality });
   const el = canvas as unknown as HTMLCanvasElement;
   if (typeof el.toBlob !== "function") return null;
-  return new Promise((resolve) => el.toBlob((b) => resolve(b), "image/jpeg", quality));
+  return new Promise((resolve) => el.toBlob((b) => resolve(b), type, quality));
 }
 
 /**
@@ -75,7 +78,7 @@ export async function shrinkImage(blob: Blob, maxEdge = MAX_EDGE): Promise<Blob>
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return blob;
     ctx.drawImage(bitmap, 0, 0, width, height);
-    const out = await toBlob(canvas, QUALITY);
+    const out = await toBlob(canvas, blob.type === "image/png" ? "image/png" : "image/jpeg", QUALITY);
     return out && out.size < blob.size ? out : blob;
   } finally {
     bitmap.close?.();

@@ -519,10 +519,11 @@ class IsolateLoadedApp implements LoadedApp {
         const media = this.ctxHost?.media;
         if (!media) throw new Error("ctx.media.put: the app is not running, so there is no store to keep the picture in");
         const p = (op.bytes ?? {}) as { shot?: unknown; b?: unknown; mime?: unknown };
-        if (p.shot !== undefined) return serialize({ ...(await media.put(this.shot(p.shot))) });
-        if ((p as { held?: unknown }).held !== undefined) return serialize({ ...(await media.put(new Blob([this.handed((p as { held: unknown }).held) as BlobPart]))) });
+        const how = (op as { full?: unknown }).full === true ? { full: true } : undefined;
+        if (p.shot !== undefined) return serialize({ ...(await media.put(this.shot(p.shot), how)) });
+        if ((p as { held?: unknown }).held !== undefined) return serialize({ ...(await media.put(new Blob([this.handed((p as { held: unknown }).held) as BlobPart]), how)) });
         if (typeof p.b !== "string") throw new Error("ctx.media.put takes a picture: what ctx.caps.camera.capture() gave, or a Uint8Array");
-        return serialize({ ...(await media.put(new Blob([bytesOfBase64(p.b) as BlobPart], { type: typeof p.mime === "string" ? p.mime : "" }))) });
+        return serialize({ ...(await media.put(new Blob([bytesOfBase64(p.b) as BlobPart], { type: typeof p.mime === "string" ? p.mime : "" }), how)) });
       }
       // A held capture's bytes, for an app that reads them itself. Within what the box can take.
       case "shot.bytes": {
