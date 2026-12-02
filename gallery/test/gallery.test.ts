@@ -46,7 +46,7 @@ describe("the gallery's data", () => {
       // The most alive first — the apps with screens and mechanisms of their own — the small
       // utilities last (owner, 2026-11-06: "more complex like this one must have a higher priority").
       "write-together", "draw-guess", "piano", "photo-garden", "mirror-monsters", "daily-puzzle", "photo-puzzle", "palette-catcher",
-      "mood-sleep", "earthquakes", "word-watch", "ticker", "plant-doctor", "poster-event", "receipt-split", "markdown-notes", "pantry",
+      "mood-sleep", "earthquakes", "word-watch", "ticker", "plant-doctor", "poster-event", "receipt-split", "markdown-notes", "pantry", "wine-cellar",
       "recipes", "groceries", "plants", "places", "split", "workout",
       "countdowns", "where-i-parked", "which-is-cheaper", "qr-maker",
     ]);
