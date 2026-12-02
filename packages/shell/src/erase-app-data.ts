@@ -46,6 +46,7 @@ export function appStorageKeys(namespace: string): string[] {
     `potyro:jazz:root:${namespace}`,
     `potyro:jazz:db:${namespace}`,
     `potyro:guide-seen:${namespace}`, // its guide was closed here (app-guide.tsx)
+    `potyro:data-shape:${namespace}`, // what it declared when it last ran, for the Data page (declared-shape.ts)
   ];
 }
 

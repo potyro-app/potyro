@@ -38,6 +38,7 @@ describe("erasing an app's data", () => {
       "potyro:jazz:root:user:notes",
       "potyro:jazz:db:user:notes",
       "potyro:guide-seen:user:notes",
+      "potyro:data-shape:user:notes",
     ]);
   });
 

@@ -210,7 +210,8 @@ Design: docs/00 §An app's life; the composition root is `main.tsx`.
   `guideProblems` are in `packages/schema/src/guide.ts` and `guide-check.ts`.
 - Trust and provenance: `trust-dialog.tsx`, `promotion.ts`; per-app standings: `ai-setting.ts`,
   `app-sockets.ts`, `app-speech.ts`; identity panel: `identity-panel.tsx`; the Data page:
-  `data-runtime.ts`; files: `files-panel.tsx`, `device-files.tsx`, `shipped-files.ts`, `seed-files.ts`.
+  `data-runtime.ts` (it runs no app: fields come from what the app declared when it was last opened,
+  `declared-shape.ts`, and from its source, `source-declared.ts`, for an app never opened here); files: `files-panel.tsx`, `device-files.tsx`, `shipped-files.ts`, `seed-files.ts`.
 
 ## Share links, demos, the gallery
 
